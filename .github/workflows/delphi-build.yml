@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile with Embarcadero Delphi
+    name: Compile Buttonku with Embarcadero Delphi
     runs-on: [self-hosted, windows, delphi]
     steps:
       - name: Checkout source
@@ -37,19 +37,19 @@ jobs:
           if not exist build mkdir build
           call "%BDS%\bin\rsvars.bat"
           if errorlevel 1 exit /b %errorlevel%
-          dcc32.exe -B -E.\build TwoButtons.dpr
+          dcc32.exe -B -E.\build Buttonku.dpr
           if errorlevel 1 exit /b %errorlevel%
 
       - name: Verify executable
         shell: powershell
         run: |
-          $exe = Join-Path $PWD "build\TwoButtons.exe"
-          if (!(Test-Path $exe)) { throw "Compiler did not produce TwoButtons.exe" }
+          $exe = Join-Path $PWD "build\Buttonku.exe"
+          if (!(Test-Path $exe)) { throw "Compiler did not produce Buttonku.exe" }
           Get-Item $exe | Format-List Name, Length, LastWriteTime
 
       - name: Upload Delphi executable
         uses: actions/upload-artifact@v4
         with:
-          name: delphi-vcl-win32
-          path: build/TwoButtons.exe
+          name: buttonku-delphi-vcl-win32
+          path: build/Buttonku.exe
           if-no-files-found: error
