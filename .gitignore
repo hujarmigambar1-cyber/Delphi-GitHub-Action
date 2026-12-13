@@ -1,0 +1,10 @@
+# Delphi / RAD Studio generated files
+Win32/
+Win64/
+build/
+*.dcu
+*.identcache
+*.local
+*.stat
+*.dsk
+__history/
