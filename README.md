@@ -1,29 +1,31 @@
-# Delphi GitHub Actions
+# Buttonku — RAD Studio Delphi VCL
 
-Eksperimen membangun aplikasi desktop Object Pascal melalui GitHub Actions.
+Repository ini berisi proyek VCL asli dari RAD Studio Delphi, bukan proyek Free Pascal.
 
-## Target eksperimen
+## Source project
 
-- Aplikasi Windows sederhana dengan dua tombol.
-- Tombol pertama menampilkan pesan `Halo dari Delphi!`.
-- Tombol kedua menampilkan pesan `GitHub Actions berhasil menguji aplikasi Delphi!`.
-- Workflow Windows menjalankan proses build dan mengunggah hasilnya sebagai artifact.
+- `Buttonku.dpr` — project entry point.
+- `Buttonku.dproj` — konfigurasi proyek RAD Studio.
+- `unitUtama.pas` — kode form dan event handler.
+- `unitUtama.dfm` — desain form VCL.
+- `Buttonku.res` — resource proyek.
 
-## Catatan toolchain
+Aplikasi memiliki dua tombol:
+- **Selamat Datang** — menampilkan pesan.
+- **Keluar** — menutup aplikasi.
 
-Build hanya akan disebut **Delphi** apabila workflow benar-benar menggunakan compiler Embarcadero Delphi (`dcc32`/`dcc64`). Jika lingkungan CI tidak menyediakan toolchain Delphi yang dapat digunakan secara sah dan non-interaktif, workflow alternatif Free Pascal akan diberi label jelas sebagai Free Pascal—bukan diklaim sebagai kompilasi Delphi.
+## Build dengan Delphi
 
+Workflow `.github/workflows/delphi-build.yml` menjalankan compiler Embarcadero Delphi `dcc32.exe` pada Windows self-hosted runner dan mengunggah `Buttonku.exe` sebagai artifact.
 
-## Menyiapkan runner GitHub Actions
+### Menyiapkan runner
 
-Workflow menargetkan runner Windows milik sendiri dengan tiga label: `self-hosted`, `windows`, dan `delphi`.
+1. Buka repository **Settings → Actions → Runners**.
+2. Pilih **New self-hosted runner**, lalu Windows.
+3. Ikuti instruksi GitHub pada komputer Windows yang sudah terpasang RAD Studio Delphi dan compiler Win32.
+4. Tambahkan label tambahan `delphi`.
+5. Pastikan runner aktif saat workflow dijalankan.
 
-1. Pada halaman repository, buka **Settings → Actions → Runners**.
-2. Pilih **New self-hosted runner**, lalu pilih Windows dan arsitektur yang sesuai.
-3. Ikuti instruksi GitHub untuk mengunduh dan mengonfigurasi runner pada komputer Windows yang memiliki Delphi berlisensi dan compiler Win32.
-4. Saat konfigurasi meminta label tambahan, tambahkan label `delphi`.
-5. Jalankan runner dan biarkan tetap aktif saat workflow berlangsung.
+Build belum dapat berjalan di GitHub-hosted runner standar karena runner tersebut tidak menyediakan instalasi RAD Studio Delphi. Jangan unggah installer, file lisensi, atau kredensial Delphi ke repository.
 
-Pastikan akun/lisensi Delphi mengizinkan penggunaan compiler pada mesin runner tersebut. Jangan mengunggah file lisensi, kredensial, atau installer Delphi ke repository.
-
-Jika runner belum terdaftar atau sedang offline, job akan berstatus **Queued** dan belum melakukan kompilasi.
+Jika runner belum terdaftar atau sedang offline, job akan menunggu dalam status **Queued**.
