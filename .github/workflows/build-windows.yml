@@ -27,7 +27,7 @@ jobs:
         run: |
           $compiler = Get-Command fpc.exe -ErrorAction SilentlyContinue
           if (-not $compiler) {
-            $candidate = Get-ChildItem 'C:\\Program Files (x86)\\Free Pascal' -Filter fpc.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            $candidate = Get-ChildItem 'C:\tools\freepascal\bin' -Filter fpc.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
             if (-not $candidate) { throw 'Free Pascal compiler was not found after installation.' }
             $compilerPath = $candidate.FullName
           } else {
@@ -40,7 +40,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          & $env:FPC_EXE -Twin64 -Px86_64 -WG -O2 -FEbuild -FUbuild src/TwoButtons.dpr
+          & $env:FPC_EXE -Twin32 -Pi386 -WG -O2 -FEbuild -FUbuild src/TwoButtons.dpr
           if ($LASTEXITCODE -ne 0) { throw "Free Pascal compilation failed with exit code $LASTEXITCODE" }
           if (-not (Test-Path 'build/TwoButtons.exe')) { throw 'Expected executable was not produced.' }
           Get-Item 'build/TwoButtons.exe' | Format-List Name,Length,LastWriteTime
@@ -60,16 +60,13 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Initialize Delphi environment
-        shell: cmd
-        run: call "%BDS%\\bin\\rsvars.bat"
-
-      - name: Compile with Delphi Win64 compiler
+      - name: Compile with Delphi Win32 compiler
         shell: cmd
         run: |
-          if not exist "%BDS%\\bin\\dcc64.exe" exit /b 1
+          call "%BDS%\bin\rsvars.bat"
+          if not exist "%BDS%\bin\dcc32.exe" exit /b 1
           if not exist build mkdir build
-          "%BDS%\\bin\\dcc64.exe" -Ebuild -N0build src\\TwoButtons.dpr
+          "%BDS%\bin\dcc32.exe" -Ebuild -N0build src\TwoButtons.dpr
           if errorlevel 1 exit /b %errorlevel%
 
       - name: Upload Delphi executable
