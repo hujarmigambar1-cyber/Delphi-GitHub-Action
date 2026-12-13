@@ -1,0 +1,55 @@
+name: Delphi VCL Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile with Embarcadero Delphi
+    runs-on: [self-hosted, windows, delphi]
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Verify Delphi toolchain
+        shell: powershell
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:BDS)) {
+            throw "BDS is not defined. Configure the runner with an installed Delphi toolchain."
+          }
+          $rsvars = Join-Path $env:BDS "bin\rsvars.bat"
+          $compiler = Join-Path $env:BDS "bin\dcc32.exe"
+          if (!(Test-Path $rsvars)) { throw "Missing Delphi environment script: $rsvars" }
+          if (!(Test-Path $compiler)) { throw "Missing Delphi Win32 compiler: $compiler" }
+          Write-Host "Delphi root: $env:BDS"
+          & $compiler --version
+
+      - name: Compile VCL application
+        shell: cmd
+        run: |
+          if not exist build mkdir build
+          call "%BDS%\bin\rsvars.bat"
+          if errorlevel 1 exit /b %errorlevel%
+          dcc32.exe -B -E.\build TwoButtons.dpr
+          if errorlevel 1 exit /b %errorlevel%
+
+      - name: Verify executable
+        shell: powershell
+        run: |
+          $exe = Join-Path $PWD "build\TwoButtons.exe"
+          if (!(Test-Path $exe)) { throw "Compiler did not produce TwoButtons.exe" }
+          Get-Item $exe | Format-List Name, Length, LastWriteTime
+
+      - name: Upload Delphi executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: delphi-vcl-win32
+          path: build/TwoButtons.exe
+          if-no-files-found: error
