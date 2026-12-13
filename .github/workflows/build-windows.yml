@@ -1,0 +1,80 @@
+name: Build Windows desktop application
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  freepascal-build:
+    name: Build with Free Pascal (compatibility check)
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Free Pascal
+        shell: pwsh
+        run: choco install freepascal --yes --no-progress
+
+      - name: Locate compiler
+        shell: pwsh
+        run: |
+          $compiler = Get-Command fpc.exe -ErrorAction SilentlyContinue
+          if (-not $compiler) {
+            $candidate = Get-ChildItem 'C:\\Program Files (x86)\\Free Pascal' -Filter fpc.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $candidate) { throw 'Free Pascal compiler was not found after installation.' }
+            $compilerPath = $candidate.FullName
+          } else {
+            $compilerPath = $compiler.Source
+          }
+          "FPC_EXE=$compilerPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & $compilerPath -iV
+
+      - name: Compile Windows GUI executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          & $env:FPC_EXE -Twin64 -Px86_64 -WG -O2 -FEbuild -FUbuild src/TwoButtons.dpr
+          if ($LASTEXITCODE -ne 0) { throw "Free Pascal compilation failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path 'build/TwoButtons.exe')) { throw 'Expected executable was not produced.' }
+          Get-Item 'build/TwoButtons.exe' | Format-List Name,Length,LastWriteTime
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-buttons-windows-fpc
+          path: build/TwoButtons.exe
+          if-no-files-found: error
+
+  delphi-build:
+    name: Build with Embarcadero Delphi (licensed self-hosted runner)
+    if: ${{ vars.DELPHI_RUNNER_ENABLED == 'true' }}
+    runs-on: [self-hosted, Windows, delphi]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Initialize Delphi environment
+        shell: cmd
+        run: call "%BDS%\\bin\\rsvars.bat"
+
+      - name: Compile with Delphi Win64 compiler
+        shell: cmd
+        run: |
+          if not exist "%BDS%\\bin\\dcc64.exe" exit /b 1
+          if not exist build mkdir build
+          "%BDS%\\bin\\dcc64.exe" -Ebuild -N0build src\\TwoButtons.dpr
+          if errorlevel 1 exit /b %errorlevel%
+
+      - name: Upload Delphi executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-buttons-windows-delphi
+          path: build/TwoButtons.exe
+          if-no-files-found: error
