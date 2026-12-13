@@ -1,8 +1,10 @@
-program TwoButtons;
+program Buttonku;
 
 uses
   Vcl.Forms,
-  Unit1 in 'Unit1.pas' {Form1};
+  unitUtama in 'unitUtama.pas' {Form1};
+
+{$R *.res}
 
 begin
   Application.Initialize;
